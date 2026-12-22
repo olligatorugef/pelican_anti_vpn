@@ -93,7 +93,7 @@ class DetectionResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->defaultSort('id', 'desc')
+            ->defaultSort('created_at', 'desc')
             ->poll('30s')
             ->columns([
                 DateTimeColumn::make('created_at')->label(self::t('detections.date'))->sortable(),
@@ -102,8 +102,8 @@ class DetectionResource extends Resource
                     ->color(fn (string $state) => $state === 'blocked' ? 'danger' : 'warning'),
                 TextColumn::make('ip')->label(self::t('detections.ip'))->searchable()->copyable()->fontFamily('mono'),
                 TextColumn::make('country')->label(self::t('detections.country'))
-                    ->formatStateUsing(fn (?string $state) => $state ? Countries::flag($state) . ' ' . $state : null)
-                    ->tooltip(fn (Detection $record) => $record->country ? Countries::name($record->country) : null)
+                    ->formatStateUsing(fn (?string $state) => $state ? Countries::name($state) : null)
+                    ->tooltip(fn (Detection $record) => $record->country)
                     ->placeholder('—'),
                 TextColumn::make('username')->label(self::t('detections.user'))->searchable()->placeholder('—'),
                 TextColumn::make('categories')->label(self::t('detections.detected'))->badge()
