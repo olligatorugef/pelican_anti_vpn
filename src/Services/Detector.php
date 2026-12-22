@@ -101,6 +101,54 @@ class Detector
             }
         }
 
+        if (Settings::bool('vpndetection_enabled')) {
+            try {
+                $request = Http::timeout(4)->acceptJson();
+                if (Settings::get('vpndetection_key')) {
+                    $request = $request->withToken(Settings::get('vpndetection_key'));
+                }
+                $data = $request->get('https://api.vpndetection.io/' . $ip)->json();
+                if (is_array($data) && !isset($data['error'])) {
+                    // The proxy and hosting flags are only in a paid key's answer.
+                    $proxy = !empty($data['is_pubproxy']) || !empty($data['is_resproxy']) || !empty($data['is_dcproxy'])
+                        || !empty($data['is_mobproxy']) || !empty($data['is_ispproxy']);
+                    $sources['vpndetection'] = array_filter([
+                        'vpn' => $data['is_vpn'] ?? 'unknown',
+                        'tor' => $data['is_tor'] ?? null,
+                        'relay' => $data['is_relay'] ?? null,
+                        'proxy' => $proxy ?: null,
+                        'hosting' => $data['is_hosting'] ?? null,
+                        'asn' => isset($data['asn']['asn']) ? 'AS' . $data['asn']['asn'] : null,
+                    ], fn ($v) => $v !== null);
+                    if (!empty($data['location']['country'])) {
+                        $country ??= strtoupper((string) $data['location']['country']);
+                    }
+                    if (!empty($data['is_vpn'])) {
+                        $categories[] = 'vpn';
+                    }
+                    if (!empty($data['is_tor'])) {
+                        $categories[] = 'tor';
+                    }
+                    if ($proxy) {
+                        $categories[] = 'proxy';
+                    }
+                    if (!empty($data['is_hosting'])) {
+                        $categories[] = 'datacenter';
+                    }
+                    // Without a key some answers have no VPN flag: unknown, not clean, so it is retried soon.
+                    if (!isset($data['is_vpn'])) {
+                        $errors = true;
+                    }
+                } else {
+                    $errors = true;
+                    $sources['vpndetection'] = isset($data['error']) ? 'error: ' . $data['error'] : 'no answer';
+                }
+            } catch (Throwable $e) {
+                $errors = true;
+                $sources['vpndetection'] = 'error: ' . $e->getMessage();
+            }
+        }
+
         if (Settings::bool('abuseipdb_enabled') && Settings::get('abuseipdb_key')) {
             try {
                 $data = Http::timeout(4)->withHeaders(['Key' => Settings::get('abuseipdb_key'), 'Accept' => 'application/json'])

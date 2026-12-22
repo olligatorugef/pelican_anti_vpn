@@ -41,6 +41,8 @@ class Settings
         'list_malicious' => true,
         'proxycheck_enabled' => false,
         'proxycheck_key' => '',
+        'vpndetection_enabled' => false,
+        'vpndetection_key' => '',
         'abuseipdb_enabled' => false,
         'abuseipdb_key' => '',
         'abuseipdb_threshold' => 75,
@@ -52,7 +54,7 @@ class Settings
         'block_message' => '', // empty: translated default message
     ];
 
-    public const SECRET = ['proxycheck_key', 'abuseipdb_key', 'discord_webhook'];
+    public const SECRET = ['proxycheck_key', 'vpndetection_key', 'abuseipdb_key', 'discord_webhook'];
 
     private static ?array $cache = null;
 

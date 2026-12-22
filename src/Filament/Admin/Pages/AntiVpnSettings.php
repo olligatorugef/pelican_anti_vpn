@@ -223,6 +223,8 @@ class AntiVpnSettings extends Page implements HasSchemas
                             Callout::make(self::t('settings.external_info'))->warning()->columnSpanFull(),
                             Toggle::make('proxycheck_enabled')->label(self::t('settings.proxycheck'))->helperText(self::t('settings.proxycheck_help'))->inline(false),
                             self::secretField('proxycheck_key', self::t('settings.proxycheck_key'), self::t('settings.optional')),
+                            Toggle::make('vpndetection_enabled')->label(self::t('settings.vpndetection'))->helperText(self::t('settings.vpndetection_help'))->inline(false),
+                            self::secretField('vpndetection_key', self::t('settings.vpndetection_key'), self::t('settings.optional')),
                             Toggle::make('abuseipdb_enabled')->label(self::t('settings.abuseipdb'))->helperText(self::t('settings.abuseipdb_help'))->inline(false),
                             self::secretField('abuseipdb_key', self::t('settings.abuseipdb_key'), self::t('settings.required_for_abuseipdb')),
                             TextInput::make('abuseipdb_threshold')->label(self::t('settings.abuseipdb_threshold'))->numeric()->integer()->minValue(1)->maxValue(100)->suffix('/ 100')->required(),
