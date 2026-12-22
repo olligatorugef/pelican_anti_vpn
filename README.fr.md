@@ -1,0 +1,86 @@
+# Anti-VPN
+
+Bloquez les connexions par VPN, Tor, proxy, datacenter, IP malveillantes ou depuis un pays non autorisé sur votre panel Pelican, l'API client et le SFTP. La détection tourne sur votre propre panel avec des listes d'IP gratuites : rien n'est envoyé à qui que ce soit, sauf si vous activez un service externe.
+
+🇬🇧 [Read in English](README.md)
+
+## Fonctionnalités
+
+- **7 catégories** : Tor, VPN, proxy, datacenter / hébergeur, IP malveillantes, pays et votre propre liste noire. Pour chacune, choisissez **Ignorer**, **Journaliser** ou **Bloquer**.
+- **Journalisation seule par défaut** : installez-le, regardez les détections pendant quelques jours, puis bloquez ce que vous voulez. Seule la liste noire manuelle est en « Bloquer » dès l'installation.
+- **Vérifié en local** : sorties Tor (torproject.org, rafraîchies toutes les heures), plages VPN et datacenter (X4BNet), FireHOL niveau 1 et plages par pays (ipdeny.com), téléchargées sur le panel et rafraîchies chaque nuit. Une vérification est une recherche dichotomique dans une liste gardée en mémoire par OPcache : elle prend quelques microsecondes.
+- **Filtre par pays** : signalez une liste de pays, ou n'autorisez qu'une liste de pays. IPv4 et IPv6.
+- **Panel, API et SFTP** : pages et actions Livewire des panels client et serveur, API client, et connexions SFTP (Wings transmet l'IP du client au panel).
+- **Listes blanche et noire** : IP et plages toujours autorisées, liste noire manuelle, utilisateurs exemptés, et admins jamais bloqués (activé par défaut). IPv4 et IPv6, avec ou sans /masque.
+- **Services externes en option** : proxycheck.io (VPN, proxy, Tor, pays, fournisseur) et AbuseIPDB (IP signalées, score d'abus). Les clés sont chiffrées avec votre APP_KEY.
+- **Alertes Discord** : un message pour chaque connexion bloquée, ou pour chaque détection, avec l'IP, l'utilisateur, les catégories et le pays.
+- **Journal des détections** : chaque connexion signalée avec sa date, son IP, son pays, l'utilisateur, les catégories, l'endroit (connexion, panel, API, SFTP) et les sources. Filtres, « toujours autoriser » ou « ajouter à la liste noire » en un clic, et statistiques sur 24 heures et 7 jours.
+- **Page de blocage** : les utilisateurs bloqués voient un message clair avec un bouton « réessayer », dans leur langue.
+- **Français et anglais**, selon la langue de chaque utilisateur.
+
+## Installation
+
+1. Téléchargez `anti-vpn.zip` depuis la [dernière version](https://github.com/olligatorugef/pelican_anti_vpn/releases/latest) et importez-le dans **Admin → Plugins**, ou décompressez-le dans `/var/www/pelican/plugins/anti-vpn`.
+2. Cliquez sur **Installer**. Les deux tables (`anti_vpn_settings`, `anti_vpn_detections`) sont créées.
+3. Téléchargez les listes une première fois, le planificateur les rafraîchira ensuite :
+
+   ```bash
+   cd /var/www/pelican
+   sudo -u www-data php artisan anti-vpn:refresh-lists
+   ```
+
+4. Ouvrez **Admin → Anti-VPN → Réglages**.
+
+Les listes sont rafraîchies par le planificateur du panel (Tor toutes les heures à :07, les autres chaque nuit à 04:23), et les détections plus anciennes que la durée de conservation sont supprimées chaque nuit à 04:40. La tâche cron du panel (`php artisan schedule:run` chaque minute) doit tourner, comme sur toute installation de Pelican.
+
+## Derrière un proxy inverse (Cloudflare, Nginx, Traefik…)
+
+Le plugin vérifie l'IP que voit le panel. Si le panel est derrière un proxy, ajoutez ce proxy à `TRUSTED_PROXIES` dans `.env`, sinon tous les visiteurs ont l'IP du proxy et rien n'est détecté. La page de réglages vous prévient quand elle voit une IP privée.
+
+```env
+# Exemple pour Cloudflare (voir https://www.cloudflare.com/ips/)
+TRUSTED_PROXIES="173.245.48.0/20,103.21.244.0/22,…"
+```
+
+## Commandes
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `php artisan anti-vpn:refresh-lists` | Télécharge et compile toutes les listes |
+| `php artisan anti-vpn:refresh-lists --only=tor` | Une seule liste : `tor`, `vpn`, `datacenter`, `malicious` ou `countries` |
+| `php artisan anti-vpn:check 203.0.113.10 --fresh` | Affiche les catégories, le pays, les sources et la décision pour une IP |
+
+## Bloqué dehors ?
+
+Ajoutez cette ligne à `.env` : plus rien n'est bloqué, les détections restent journalisées.
+
+```env
+ANTI_VPN_DISABLE_BLOCKING=true
+```
+
+Les admins ne sont jamais bloqués, sauf si vous désactivez cette option, et si une vérification échoue, la connexion est autorisée.
+
+## Vie privée
+
+- Les listes gratuites sont vérifiées sur votre panel : aucune IP de visiteur n'en sort.
+- proxycheck.io et AbuseIPDB, si vous les activez, reçoivent l'IP à vérifier, une fois par IP et par période de cache (6 heures par défaut).
+- Les alertes Discord contiennent l'IP, le nom d'utilisateur, les catégories et le pays.
+- Le journal des détections est gardé 90 jours par défaut (réglable).
+
+## Limites
+
+Seuls les accès au panel, à l'API et au SFTP sont filtrés. Les joueurs qui rejoignent un serveur de jeu se connectent directement au serveur et ne passent jamais par le panel.
+
+## Prérequis
+
+- Pelican Panel 1.0.0 ou plus récent
+- Extension PHP `intl` pour les noms de pays (facultative, sans elle les codes sont affichés)
+- Accès HTTPS sortant vers torproject.org, raw.githubusercontent.com et ipdeny.com
+
+## Support
+
+Ouvrez une issue sur [GitHub](https://github.com/olligatorugef/pelican_anti_vpn/issues).
+
+---
+
+Fait par **X_olli** · Licence MIT

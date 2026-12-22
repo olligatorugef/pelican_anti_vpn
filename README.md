@@ -1,0 +1,86 @@
+# Anti-VPN
+
+Stop VPN, Tor, proxy, datacenter, malicious and out-of-country connections on your Pelican panel, client API and SFTP. Detection runs on your own panel with free IP lists, so nothing is sent to anyone unless you turn on an external service.
+
+🇫🇷 [Lire en français](README.fr.md)
+
+## Features
+
+- **7 categories**: Tor, VPN, proxy, datacenter / hosting, malicious IPs, countries and your own blocklist. For each one, choose **Ignore**, **Log** or **Block**.
+- **Log-only by default**: install it, watch the detections for a few days, then block what you want. The manual blocklist is the only category set to Block out of the box.
+- **Checked locally**: Tor exit nodes (torproject.org, refreshed every hour), VPN and datacenter ranges (X4BNet), FireHOL level 1 and country ranges (ipdeny.com), downloaded to the panel and refreshed every night. Lookups are a bisection search in a list cached by OPcache, so they take microseconds.
+- **Country filter**: flag a list of countries, or allow only a list of countries. IPv4 and IPv6.
+- **Panel, API and SFTP**: pages and Livewire actions of the client and server panels, the client API, and SFTP sign-ins (Wings sends the client's IP to the panel).
+- **Allow and block lists**: always-allowed IPs and ranges, a manual blocklist, exempted users, and admins never blocked (on by default). IPv4 and IPv6, with or without a /mask.
+- **Optional external services**: proxycheck.io (VPN, proxy, Tor, country, provider) and AbuseIPDB (reported IPs, abuse score). Keys are encrypted with your APP_KEY.
+- **Discord alerts**: a message for every blocked connection, or for every detection, with the IP, user, categories and country.
+- **Detections log**: every flagged connection with its date, IP, country, user, categories, place (sign-in, panel, API, SFTP) and sources. Filters, one-click "always allow" or "add to the blocklist", and statistics for the last 24 hours and 7 days.
+- **Blocked page**: blocked users see a clear message with a "try again" button, in their own language.
+- **English and French**, following each user's language.
+
+## Installation
+
+1. Download `anti-vpn.zip` from the [latest release](https://github.com/olligatorugef/pelican_anti_vpn/releases/latest) and import it in **Admin → Plugins**, or extract it to `/var/www/pelican/plugins/anti-vpn`.
+2. Click **Install**. The two tables (`anti_vpn_settings`, `anti_vpn_detections`) are created.
+3. Download the lists once, then let the scheduler refresh them:
+
+   ```bash
+   cd /var/www/pelican
+   sudo -u www-data php artisan anti-vpn:refresh-lists
+   ```
+
+4. Open **Admin → Anti-VPN → Settings**.
+
+The lists are refreshed by the panel's scheduler (Tor every hour at :07, the others every night at 04:23), and detections older than the retention period are removed every night at 04:40. The panel's cron job (`php artisan schedule:run` every minute) must be running, as it is on every Pelican install.
+
+## Behind a reverse proxy (Cloudflare, Nginx, Traefik…)
+
+The plugin checks the IP the panel sees. If the panel is behind a proxy, add the proxy to `TRUSTED_PROXIES` in `.env`, otherwise every visitor has the proxy's IP and nothing is detected. The settings page warns you when it sees a private IP.
+
+```env
+# Cloudflare example (see https://www.cloudflare.com/ips/)
+TRUSTED_PROXIES="173.245.48.0/20,103.21.244.0/22,…"
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `php artisan anti-vpn:refresh-lists` | Downloads and compiles every list |
+| `php artisan anti-vpn:refresh-lists --only=tor` | Only one list: `tor`, `vpn`, `datacenter`, `malicious` or `countries` |
+| `php artisan anti-vpn:check 203.0.113.10 --fresh` | Shows the categories, country, sources and decision for an IP |
+
+## Locked out?
+
+Add this line to `.env`: nothing is blocked anymore, detections are still logged.
+
+```env
+ANTI_VPN_DISABLE_BLOCKING=true
+```
+
+Admins are never blocked unless you turn that option off, and if a lookup fails the connection is allowed.
+
+## Privacy
+
+- The free lists are checked on your panel: no visitor IP leaves it.
+- proxycheck.io and AbuseIPDB, when you turn them on, receive the IP to check, once per IP and per cache period (6 hours by default).
+- Discord alerts contain the IP, username, categories and country.
+- The detections log is kept 90 days by default (configurable).
+
+## Limits
+
+Only connections to the panel, the API and SFTP are filtered. Players who join a game server connect to the game server directly and never reach the panel.
+
+## Requirements
+
+- Pelican Panel 1.0.0 or newer
+- PHP `intl` extension for country names (optional, codes are shown without it)
+- Outbound HTTPS to torproject.org, raw.githubusercontent.com and ipdeny.com
+
+## Support
+
+Open an issue on [GitHub](https://github.com/olligatorugef/pelican_anti_vpn/issues).
+
+---
+
+Made by **X_olli** · MIT License
