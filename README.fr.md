@@ -1,14 +1,14 @@
 # Anti-VPN
 
-![Anti-VPN](docs/cover.png)
+![Anti-VPN](https://raw.githubusercontent.com/olligatorugef/pelican_anti_vpn/main/docs/cover.fr.png)
 
 Bloquez les connexions par VPN, Tor, proxy, datacenter, IP malveillantes ou depuis un pays non autorisé sur votre panel Pelican, l'API client et le SFTP. La détection tourne sur votre propre panel avec des listes d'IP gratuites : rien n'est envoyé à qui que ce soit, sauf si vous activez un service externe.
 
-🇬🇧 [Read in English](README.md)
+🇬🇧 [Read in English](https://github.com/olligatorugef/pelican_anti_vpn/blob/main/README.md)
 
-![Journal des détections](docs/screen-1.png)
+![Journal des détections](https://raw.githubusercontent.com/olligatorugef/pelican_anti_vpn/main/docs/screen-1.fr.png)
 
-![Réglages](docs/screen-2.png)
+![Réglages](https://raw.githubusercontent.com/olligatorugef/pelican_anti_vpn/main/docs/screen-2.fr.png)
 
 ## Fonctionnalités
 
