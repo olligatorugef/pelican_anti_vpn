@@ -140,7 +140,7 @@ return [
         'exempt_admins_help' => 'Leurs connexions signalées restent journalisées.',
         'exempt_users' => 'Utilisateurs exemptés',
         'whitelist' => 'IP et plages autorisées',
-        'whitelist_help' => 'Toujours autorisées, quelle que soit la détection. IPv4 et IPv6, avec ou sans /masque.',
+        'whitelist_help' => 'Toujours autorisées, quelle que soit la détection, et absentes des détections et des alertes Discord. IPv4 et IPv6, avec ou sans /masque.',
         'blocklist_title' => 'Liste noire manuelle',
         'blocklist' => 'IP et plages bloquées',
         'blocklist_help' => 'Signalées en « Liste noire », quoi que disent les listes. Les IP autorisées restent prioritaires.',

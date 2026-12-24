@@ -54,7 +54,7 @@ final class AntiVpnTools extends ToolGroup
             'action' => $result['action'],
             'categories' => $result['categories'],
             'country' => $result['country'] ? Countries::name($result['country']) . " ({$result['country']})" : null,
-            'allow_listed' => in_array($ip, Settings::strings('ip_whitelist'), true),
+            'allow_listed' => app(Detector::class)->isWhitelisted($ip),
             'block_listed' => in_array($ip, Settings::strings('ip_blocklist'), true),
         ];
     }
@@ -63,7 +63,9 @@ final class AntiVpnTools extends ToolGroup
     {
         $limit = max(1, min(100, (int) ($a['limit'] ?? 20)));
 
+        // Allowed IPs are left out, unless one is asked for.
         return Detection::query()
+            ->when(empty($a['ip']), fn ($q) => $q->withoutAllowed())
             ->when(!empty($a['action']), fn ($q) => $q->where('action', $a['action']))
             ->when(!empty($a['ip']), fn ($q) => $q->where('ip', trim((string) $a['ip'])))
             ->latest('created_at')
@@ -85,7 +87,7 @@ final class AntiVpnTools extends ToolGroup
         $day = now()->subDay();
         $week = now()->subDays(7);
         $categories = [];
-        Detection::where('created_at', '>=', $week)->pluck('categories')->each(function ($list) use (&$categories) {
+        Detection::withoutAllowed()->where('created_at', '>=', $week)->pluck('categories')->each(function ($list) use (&$categories) {
             foreach ((array) $list as $c) {
                 $categories[$c] = ($categories[$c] ?? 0) + 1;
             }
@@ -95,15 +97,15 @@ final class AntiVpnTools extends ToolGroup
         return [
             'enabled' => Settings::bool('enabled'),
             'last_24h' => [
-                'detections' => Detection::where('created_at', '>=', $day)->count(),
-                'blocked' => Detection::where('created_at', '>=', $day)->where('action', 'blocked')->count(),
-                'unique_ips' => Detection::where('created_at', '>=', $day)->distinct()->count('ip'),
+                'detections' => Detection::withoutAllowed()->where('created_at', '>=', $day)->count(),
+                'blocked' => Detection::withoutAllowed()->where('created_at', '>=', $day)->where('action', 'blocked')->count(),
+                'unique_ips' => Detection::withoutAllowed()->where('created_at', '>=', $day)->distinct()->count('ip'),
             ],
             'last_7d' => [
-                'detections' => Detection::where('created_at', '>=', $week)->count(),
-                'blocked' => Detection::where('created_at', '>=', $week)->where('action', 'blocked')->count(),
+                'detections' => Detection::withoutAllowed()->where('created_at', '>=', $week)->count(),
+                'blocked' => Detection::withoutAllowed()->where('created_at', '>=', $week)->where('action', 'blocked')->count(),
                 'top_categories' => array_slice($categories, 0, 5, true),
-                'top_countries' => Detection::where('created_at', '>=', $week)->whereNotNull('country')
+                'top_countries' => Detection::withoutAllowed()->where('created_at', '>=', $week)->whereNotNull('country')
                     ->selectRaw('country, count(*) as total')->groupBy('country')->orderByDesc('total')->limit(5)
                     ->pluck('total', 'country')->all(),
             ],

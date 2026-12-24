@@ -70,7 +70,7 @@ class DetectionResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = Detection::where('created_at', '>=', now()->subDay())->count();
+        $n = Detection::withoutAllowed()->where('created_at', '>=', now()->subDay())->count();
 
         return $n ? (string) $n : null;
     }
@@ -100,6 +100,7 @@ class DetectionResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->withoutAllowed())
             ->defaultSort('created_at', 'desc')
             ->poll('30s')
             ->columns([

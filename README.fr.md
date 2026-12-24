@@ -17,7 +17,7 @@ Bloquez les connexions par VPN, Tor, proxy, datacenter, IP malveillantes ou depu
 - **Vérifié en local** : sorties Tor (torproject.org, rafraîchies toutes les heures), plages VPN et datacenter (X4BNet), FireHOL niveau 1 et plages par pays (ipdeny.com), téléchargées sur le panel et rafraîchies chaque nuit. Une vérification est une recherche dichotomique dans une liste gardée en mémoire par OPcache : elle prend quelques microsecondes.
 - **Filtre par pays** : signalez une liste de pays, ou n'autorisez qu'une liste de pays. IPv4 et IPv6.
 - **Panel, API et SFTP** : pages et actions Livewire des panels client et serveur, API client, et connexions SFTP (Wings transmet l'IP du client au panel).
-- **Listes blanche et noire** : IP et plages toujours autorisées, liste noire manuelle, utilisateurs exemptés, et admins jamais bloqués (activé par défaut). IPv4 et IPv6, avec ou sans /masque.
+- **Listes blanche et noire** : IP et plages toujours autorisées (absentes des détections et des alertes), liste noire manuelle, utilisateurs exemptés, et admins jamais bloqués (activé par défaut). IPv4 et IPv6, avec ou sans /masque.
 - **Services externes en option** : proxycheck.io (VPN, proxy, Tor, pays, fournisseur) et AbuseIPDB (IP signalées, score d'abus). Les clés sont chiffrées avec votre APP_KEY.
 - **Alertes Discord** : un message pour chaque connexion bloquée, ou pour chaque détection, avec l'IP, l'utilisateur, les catégories et le pays.
 - **Journal des détections** : chaque connexion signalée avec sa date, son IP, son pays, l'utilisateur, les catégories, l'endroit (connexion, panel, API, SFTP) et les sources. Filtres, « toujours autoriser » ou « ajouter à la liste noire » en un clic, et statistiques sur 24 heures et 7 jours.

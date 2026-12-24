@@ -140,7 +140,7 @@ return [
         'exempt_admins_help' => 'Their flagged connections are still logged.',
         'exempt_users' => 'Exempted users',
         'whitelist' => 'Allowed IPs and ranges',
-        'whitelist_help' => 'Always allowed, whatever is detected. IPv4 and IPv6, with or without /mask.',
+        'whitelist_help' => 'Always allowed, whatever is detected, and left out of the detections and Discord alerts. IPv4 and IPv6, with or without /mask.',
         'blocklist_title' => 'Manual blocklist',
         'blocklist' => 'Blocked IPs and ranges',
         'blocklist_help' => 'Flagged as "Blocklist", whatever the lists say. Allowed IPs still win.',

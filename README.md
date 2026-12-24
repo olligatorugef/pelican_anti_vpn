@@ -17,7 +17,7 @@ Stop VPN, Tor, proxy, datacenter, malicious and out-of-country connections on yo
 - **Checked locally**: Tor exit nodes (torproject.org, refreshed every hour), VPN and datacenter ranges (X4BNet), FireHOL level 1 and country ranges (ipdeny.com), downloaded to the panel and refreshed every night. Lookups are a bisection search in a list cached by OPcache, so they take microseconds.
 - **Country filter**: flag a list of countries, or allow only a list of countries. IPv4 and IPv6.
 - **Panel, API and SFTP**: pages and Livewire actions of the client and server panels, the client API, and SFTP sign-ins (Wings sends the client's IP to the panel).
-- **Allow and block lists**: always-allowed IPs and ranges, a manual blocklist, exempted users, and admins never blocked (on by default). IPv4 and IPv6, with or without a /mask.
+- **Allow and block lists**: always-allowed IPs and ranges (left out of the detections and alerts), a manual blocklist, exempted users, and admins never blocked (on by default). IPv4 and IPv6, with or without a /mask.
 - **Optional external services**: proxycheck.io (VPN, proxy, Tor, country, provider) and AbuseIPDB (reported IPs, abuse score). Keys are encrypted with your APP_KEY.
 - **Discord alerts**: a message for every blocked connection, or for every detection, with the IP, user, categories and country.
 - **Detections log**: every flagged connection with its date, IP, country, user, categories, place (sign-in, panel, API, SFTP) and sources. Filters, one-click "always allow" or "add to the blocklist", and statistics for the last 24 hours and 7 days.

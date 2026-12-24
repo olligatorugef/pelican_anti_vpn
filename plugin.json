@@ -2,7 +2,7 @@
     "id": "anti-vpn",
     "name": "Anti-VPN",
     "author": "X_olli",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "description": "Detect and block VPN, Tor, proxy, datacenter, malicious and out-of-country connections on the panel, the client API and SFTP. Local IP lists, optional proxycheck.io and AbuseIPDB, Discord alerts. Log-only by default.",
     "category": "plugin",
     "url": "https://github.com/olligatorugef/pelican_anti_vpn",

@@ -23,13 +23,13 @@ class DetectionStats extends StatsOverviewWidget
         $week = now()->subWeek();
 
         // Detections per day over the last 7 days, for the sparklines.
-        $perDay = fn (?string $action = null) => collect(range(6, 0))->map(fn ($i) => Detection::query()
+        $perDay = fn (?string $action = null) => collect(range(6, 0))->map(fn ($i) => Detection::withoutAllowed()
             ->when($action, fn ($q) => $q->where('action', $action))
             ->whereBetween('created_at', [now()->subDays($i + 1), now()->subDays($i)])
             ->count())->all();
 
         $top = [];
-        Detection::where('created_at', '>=', $week)->pluck('categories')->each(function ($categories) use (&$top) {
+        Detection::withoutAllowed()->where('created_at', '>=', $week)->pluck('categories')->each(function ($categories) use (&$top) {
             foreach ((array) $categories as $c) {
                 $top[$c] = ($top[$c] ?? 0) + 1;
             }
@@ -37,18 +37,18 @@ class DetectionStats extends StatsOverviewWidget
         arsort($top);
         $topCategory = array_key_first($top);
 
-        $topCountry = Detection::where('created_at', '>=', $week)->whereNotNull('country')
+        $topCountry = Detection::withoutAllowed()->where('created_at', '>=', $week)->whereNotNull('country')
             ->select('country', DB::raw('count(*) as total'))->groupBy('country')->orderByDesc('total')->first();
 
         $blocking = collect(Settings::CATEGORIES)->filter(fn ($c) => Settings::action($c) === 'block')->count();
 
         return [
-            Stat::make(self::t('last_24h'), Detection::where('created_at', '>=', $day)->count())
-                ->description(self::t('unique_ips', ['count' => Detection::where('created_at', '>=', $day)->distinct()->count('ip')]))
+            Stat::make(self::t('last_24h'), Detection::withoutAllowed()->where('created_at', '>=', $day)->count())
+                ->description(self::t('unique_ips', ['count' => Detection::withoutAllowed()->where('created_at', '>=', $day)->distinct()->count('ip')]))
                 ->icon('tabler-radar')
                 ->chart($perDay())
                 ->color('warning'),
-            Stat::make(self::t('blocked_24h'), Detection::where('created_at', '>=', $day)->where('action', 'blocked')->count())
+            Stat::make(self::t('blocked_24h'), Detection::withoutAllowed()->where('created_at', '>=', $day)->where('action', 'blocked')->count())
                 ->description(Settings::blockingDisabled() ? self::t('blocking_disabled') : self::t('blocking_categories', ['count' => $blocking]))
                 ->icon('tabler-ban')
                 ->chart($perDay('blocked'))

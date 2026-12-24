@@ -150,10 +150,16 @@ class Detector
         Cache::forever('anti-vpn:version', (int) Cache::get('anti-vpn:version', 0) + 1);
     }
 
-    public function isExempt(?User $user, string $ip): bool
+    public function isWhitelisted(string $ip): bool
     {
         $whitelist = Settings::strings('ip_whitelist');
-        if ($whitelist !== [] && IpUtils::checkIp($ip, $whitelist)) {
+
+        return $whitelist !== [] && IpUtils::checkIp($ip, $whitelist);
+    }
+
+    public function isExempt(?User $user, string $ip): bool
+    {
+        if ($this->isWhitelisted($ip)) {
             return true;
         }
         if ($user && Settings::bool('exempt_admins') && $user->isAdmin()) {
@@ -174,6 +180,10 @@ class Detector
         }
 
         $result = $this->analyze($ip);
+        if ($this->isWhitelisted($ip)) {
+            // Allowed on purpose: neither blocked, logged nor sent to Discord.
+            return ['action' => 'allow', 'categories' => $result['categories'], 'sources' => $result['sources'], 'country' => $result['country'] ?? null, 'exempt' => true];
+        }
         $action = 'allow';
         foreach ($result['categories'] as $category) {
             $a = Settings::action($category);
