@@ -12,6 +12,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
 use Illuminate\Contracts\Support\Htmlable;
 use Xolli\AntiVpn\Services\Detector;
+use Xolli\AntiVpn\Support\ClientIp;
 use Xolli\AntiVpn\Support\Settings;
 
 /** Shown when the connection is blocked. Route: /access-blocked (app panel). */
@@ -21,7 +22,7 @@ class AccessBlocked extends SimplePage
 
     public function mount(): void
     {
-        $decision = app(Detector::class)->evaluate(Filament::auth()->user(), (string) request()->ip());
+        $decision = app(Detector::class)->evaluate(Filament::auth()->user(), ClientIp::of(request()));
         if ($decision['action'] !== 'block') {
             redirect()->intended(Filament::getPanel('app')->getUrl());
 
@@ -55,7 +56,7 @@ class AccessBlocked extends SimplePage
         return $schema->components([
             Text::make(trans('anti-vpn::messages.blocked.detected', [
                 'categories' => implode(', ', $this->categories) ?: '—',
-                'ip' => request()->ip(),
+                'ip' => ClientIp::of(request()),
             ]))
                 ->color('danger')
                 ->size('xs'),
@@ -66,7 +67,7 @@ class AccessBlocked extends SimplePage
                     ->icon('tabler-refresh')
                     ->size(Size::Large)
                     ->action(function () {
-                        $ip = (string) request()->ip();
+                        $ip = ClientIp::of(request());
                         $decision = app(Detector::class)->evaluate(Filament::auth()->user(), $ip);
                         if ($decision['action'] === 'block') {
                             Notification::make()

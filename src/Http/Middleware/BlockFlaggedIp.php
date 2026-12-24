@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Xolli\AntiVpn\Services\Detector;
+use Xolli\AntiVpn\Support\ClientIp;
 use Xolli\AntiVpn\Support\Settings;
 
 /** "app" and "server" panels: a blocked IP is sent to /access-blocked. */
@@ -17,7 +18,7 @@ class BlockFlaggedIp
             return $next($request);
         }
 
-        $ip = (string) $request->ip();
+        $ip = ClientIp::of($request);
         if (!app(Detector::class)->check($request->user(), $ip, 'panel', $request->path())) {
             return $next($request);
         }

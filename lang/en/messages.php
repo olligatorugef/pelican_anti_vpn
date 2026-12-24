@@ -111,7 +111,7 @@ return [
         'actions_title' => 'What to do for each category?',
         'actions_description' => '"Log" writes the connection to the detections log without bothering the user. "Block" stops them from using the panel, the API and SFTP from this connection.',
         'help' => [
-            'tor' => 'Official list of Tor exit nodes.',
+            'tor' => 'Official list of Tor exit nodes, and Tor visitors that arrive through Cloudflare.',
             'vpn' => 'Ranges of known VPN providers (NordVPN, Proton, Mullvad…).',
             'proxy' => 'Needs proxycheck.io (External services tab).',
             'datacenter' => 'Servers and clouds (OVH, AWS, Hetzner…). Can catch real users who connect from a server.',
@@ -122,6 +122,8 @@ return [
         'check_panel' => 'Panel (pages and actions)',
         'check_api' => 'Client API',
         'check_sftp' => 'SFTP',
+        'block_before_login' => 'Also block the sign-in page for',
+        'block_before_login_help' => 'Only applies to categories set to "Block". Admins cannot be recognised before they sign in, so they are blocked there too, unless their IP is allowed. Empty: people are blocked after signing in.',
         'block_message' => 'Message shown to blocked users',
         'block_message_help' => 'Leave empty to use the default message in each user\'s language.',
 

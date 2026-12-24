@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\IpUtils;
 use Throwable;
+use Xolli\AntiVpn\Support\ClientIp;
 use Xolli\AntiVpn\Support\Settings;
 
 /**
@@ -38,6 +39,12 @@ class Detector
             $ttl = empty($result['errors']) ? now()->addHours(max(1, Settings::int('cache_hours'))) : now()->addMinutes(10);
             unset($result['errors']);
             Cache::put($key, $result, $ttl);
+        }
+
+        // Tor visitors through Cloudflare never use an exit node, so the Tor list misses them.
+        if (Settings::bool('list_tor') && (ClientIp::isCloudflareTor($ip) || ClientIp::markedAsTor(request(), $ip))) {
+            $result['categories'][] = 'tor';
+            $result['sources']['cloudflare'] = 'tor';
         }
 
         // The manual blocklist is checked outside the cache so changes apply at once.
@@ -217,14 +224,42 @@ class Detector
             return false;
         }
 
+        $this->log($user, $ip, $decision, $context, $path);
+
+        return $decision['action'] === 'block';
+    }
+
+    /** Before sign-in: only the categories set to "block" and chosen for the sign-in page. */
+    public function checkGuest(string $ip, ?string $path = null): bool
+    {
+        try {
+            $chosen = array_filter(Settings::strings('block_before_login'), fn (string $category) => Settings::action($category) === 'block');
+            if ($chosen === []) {
+                return false;
+            }
+            $decision = $this->evaluate(null, $ip);
+        } catch (Throwable $e) {
+            report($e);
+
+            return false;
+        }
+
+        if ($decision['action'] !== 'block' || array_intersect($chosen, $decision['categories']) === []) {
+            return false;
+        }
+        $this->log(null, $ip, $decision, 'login', $path);
+
+        return true;
+    }
+
+    private function log(?User $user, string $ip, array $decision, string $context, ?string $path): void
+    {
         $action = $decision['action'] === 'block' ? 'blocked' : 'logged';
         $dedupe = 'anti-vpn:logged:' . md5("$ip|{$user?->id}|$context|$action");
         if (Cache::add($dedupe, 1, now()->addHour())) {
             $sources = $decision['sources'] + ($decision['exempt'] ? ['exempt' => true] : []);
             $this->record($user, $ip, $decision['categories'], $sources, $action, $context, $path, $decision['country']);
         }
-
-        return $decision['action'] === 'block';
     }
 
     public function record(?User $user, string $ip, array $categories, array $sources, string $action, string $context, ?string $path, ?string $country = null): void

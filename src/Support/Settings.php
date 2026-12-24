@@ -26,6 +26,7 @@ class Settings
         'action_malicious' => 'log',
         'action_country' => 'log',
         'action_custom' => 'block',
+        'block_before_login' => [], // categories also blocked on the sign-in page
         'check_panel' => true,
         'check_api' => true,
         'check_sftp' => true,

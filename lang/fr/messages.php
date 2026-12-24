@@ -111,7 +111,7 @@ return [
         'actions_title' => 'Que faire pour chaque catégorie ?',
         'actions_description' => '« Journaliser » note la connexion dans le journal des détections sans gêner l\'utilisateur. « Bloquer » l\'empêche d\'utiliser le panel, l\'API et le SFTP depuis cette connexion.',
         'help' => [
-            'tor' => 'Liste officielle des sorties Tor.',
+            'tor' => 'Liste officielle des sorties Tor, et visiteurs Tor qui arrivent par Cloudflare.',
             'vpn' => 'Plages des fournisseurs VPN connus (NordVPN, Proton, Mullvad…).',
             'proxy' => 'Nécessite proxycheck.io (onglet Services externes).',
             'datacenter' => 'Serveurs et clouds (OVH, AWS, Hetzner…). Peut toucher des utilisateurs légitimes qui se connectent depuis un serveur.',
@@ -122,6 +122,8 @@ return [
         'check_panel' => 'Panel (pages et actions)',
         'check_api' => 'API client',
         'check_sftp' => 'SFTP',
+        'block_before_login' => 'Bloquer aussi la page de connexion pour',
+        'block_before_login_help' => 'Ne concerne que les catégories réglées sur « Bloquer ». Un admin ne peut pas être reconnu avant de se connecter : il y est donc bloqué aussi, sauf si son IP est autorisée. Vide : le blocage se fait après la connexion.',
         'block_message' => 'Message affiché aux utilisateurs bloqués',
         'block_message_help' => 'Laissez vide pour afficher le message par défaut dans la langue de chaque utilisateur.',
 

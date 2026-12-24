@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Xolli\AntiVpn\Services\Detector;
+use Xolli\AntiVpn\Support\ClientIp;
 use Xolli\AntiVpn\Support\Settings;
 
 /**
@@ -36,7 +37,7 @@ class BlockFlaggedIpApi
             return $next($request);
         }
 
-        if (Settings::bool('check_api') && app(Detector::class)->check($request->user(), (string) $request->ip(), 'api', $request->path())) {
+        if (Settings::bool('check_api') && app(Detector::class)->check($request->user(), ClientIp::of($request), 'api', $request->path())) {
             throw new HttpForbiddenException(trans('anti-vpn::messages.blocked.short'));
         }
 

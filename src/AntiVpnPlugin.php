@@ -6,6 +6,7 @@ use Filament\Contracts\Plugin;
 use Filament\Panel;
 use Illuminate\Support\Facades\Route;
 use Xolli\AntiVpn\Filament\Pages\AccessBlocked;
+use Xolli\AntiVpn\Http\Middleware\BlockFlaggedGuest;
 use Xolli\AntiVpn\Http\Middleware\BlockFlaggedIp;
 
 class AntiVpnPlugin implements Plugin
@@ -21,6 +22,9 @@ class AntiVpnPlugin implements Plugin
             $panel->discoverResources(plugin_path($this->getId(), 'src/Filament/Admin/Resources'), 'Xolli\\AntiVpn\\Filament\\Admin\\Resources');
             $panel->discoverPages(plugin_path($this->getId(), 'src/Filament/Admin/Pages'), 'Xolli\\AntiVpn\\Filament\\Admin\\Pages');
         }
+
+        // Sign-in pages, when chosen in the settings.
+        $panel->middleware([BlockFlaggedGuest::class], isPersistent: true);
 
         if (in_array($panel->getId(), ['app', 'server'], true)) {
             // Persistent: also covers Livewire actions of a page that is already open.

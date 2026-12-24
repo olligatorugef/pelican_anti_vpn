@@ -17,6 +17,8 @@ Bloquez les connexions par VPN, Tor, proxy, datacenter, IP malveillantes ou depu
 - **Vérifié en local** : sorties Tor (torproject.org, rafraîchies toutes les heures), plages VPN et datacenter (X4BNet), FireHOL niveau 1 et plages par pays (ipdeny.com), téléchargées sur le panel et rafraîchies chaque nuit. Une vérification est une recherche dichotomique dans une liste gardée en mémoire par OPcache : elle prend quelques microsecondes.
 - **Filtre par pays** : signalez une liste de pays, ou n'autorisez qu'une liste de pays. IPv4 et IPv6.
 - **Panel, API et SFTP** : pages et actions Livewire des panels client et serveur, API client, et connexions SFTP (Wings transmet l'IP du client au panel).
+- **Page de connexion aussi** : choisissez des catégories (Tor par exemple) à bloquer avant la connexion, sur les pages de connexion et de mot de passe oublié, OAuth et les passkeys. Désactivé par défaut.
+- **Tor via Cloudflare** : les visiteurs servis par l'Onion Routing de Cloudflare n'utilisent aucun nœud de sortie, et sont quand même détectés comme Tor.
 - **Listes blanche et noire** : IP et plages toujours autorisées (absentes des détections et des alertes), liste noire manuelle, utilisateurs exemptés, et admins jamais bloqués (activé par défaut). IPv4 et IPv6, avec ou sans /masque.
 - **Services externes en option** : proxycheck.io (VPN, proxy, Tor, pays, fournisseur) et AbuseIPDB (IP signalées, score d'abus). Les clés sont chiffrées avec votre APP_KEY.
 - **Alertes Discord** : un message pour chaque connexion bloquée, ou pour chaque détection, avec l'IP, l'utilisateur, les catégories et le pays.
@@ -78,7 +80,7 @@ Ajoutez cette ligne à `.env` : plus rien n'est bloqué, les détections restent
 ANTI_VPN_DISABLE_BLOCKING=true
 ```
 
-Les admins ne sont jamais bloqués, sauf si vous désactivez cette option, et si une vérification échoue, la connexion est autorisée.
+Les admins ne sont jamais bloqués, sauf si vous désactivez cette option ou choisissez des catégories à bloquer sur la page de connexion, où personne n'est encore reconnu. Dans ce cas, autorisez votre IP ou utilisez la ligne ci-dessus. De plus, si une vérification échoue, la connexion est autorisée.
 
 ## Vie privée
 

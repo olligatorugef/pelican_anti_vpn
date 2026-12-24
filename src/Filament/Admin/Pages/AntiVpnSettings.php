@@ -31,6 +31,7 @@ use Xolli\AntiVpn\Services\IpLists;
 use Xolli\AntiVpn\Services\Notifier;
 use Xolli\AntiVpn\Support\Countries;
 use Xolli\AntiVpn\Support\Permissions;
+use Xolli\AntiVpn\Support\ClientIp;
 use Xolli\AntiVpn\Support\Settings;
 
 /**
@@ -121,7 +122,7 @@ class AntiVpnSettings extends Page implements HasSchemas
                 'date' => Carbon::parse($lists[$name]['updated_at'])->diffForHumans(),
             ]);
         };
-        $ip = (string) request()->ip();
+        $ip = ClientIp::of(request());
         $behindProxy = !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
 
         return $schema
@@ -155,6 +156,11 @@ class AntiVpnSettings extends Page implements HasSchemas
                                 Toggle::make('check_api')->label(self::t('settings.check_api'))->inline(false),
                                 Toggle::make('check_sftp')->label(self::t('settings.check_sftp'))->inline(false),
                             ]),
+                            Select::make('block_before_login')
+                                ->label(self::t('settings.block_before_login'))
+                                ->helperText(self::t('settings.block_before_login_help'))
+                                ->multiple()
+                                ->options(fn () => collect(Settings::CATEGORIES)->mapWithKeys(fn ($c) => [$c => Settings::label($c)])->all()),
                             Textarea::make('block_message')
                                 ->label(self::t('settings.block_message'))
                                 ->helperText(self::t('settings.block_message_help'))
@@ -273,6 +279,7 @@ class AntiVpnSettings extends Page implements HasSchemas
             $data[$k] = array_values(array_unique(array_map('trim', $data[$k] ?? [])));
         }
         $data['countries'] = array_values(array_unique(array_map('strtoupper', $data['countries'] ?? [])));
+        $data['block_before_login'] = array_values($data['block_before_login'] ?? []);
         $data['block_message'] = trim((string) ($data['block_message'] ?? ''));
 
         $countriesChanged = $data['countries'] !== Settings::strings('countries');
@@ -304,7 +311,7 @@ class AntiVpnSettings extends Page implements HasSchemas
                 ->label(self::t('settings.test_ip'))
                 ->icon('tabler-search')
                 ->color('gray')
-                ->schema([TextInput::make('ip')->label(self::t('detections.ip'))->required()->ip()->default(fn () => request()->ip())])
+                ->schema([TextInput::make('ip')->label(self::t('detections.ip'))->required()->ip()->default(fn () => ClientIp::of(request()))])
                 ->action(function (array $data) {
                     $detector = app(Detector::class);
                     $analysis = $detector->analyze($data['ip'], true);
