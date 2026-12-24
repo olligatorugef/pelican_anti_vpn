@@ -24,6 +24,20 @@ Bloquez les connexions par VPN, Tor, proxy, datacenter, IP malveillantes ou depu
 - **Page de blocage** : les utilisateurs bloqués voient un message clair avec un bouton « réessayer », dans leur langue.
 - **Français et anglais**, selon la langue de chaque utilisateur.
 
+## Permissions et Pelican MCP
+
+Anti-VPN ajoute son propre groupe dans **Admin → Rôles**, pour le confier à des admins qui ne sont pas root :
+
+| Permission | Permet |
+| --- | --- |
+| `view antiVpn` | Voir le journal des détections et les statistiques |
+| `manage antiVpn` | Autoriser ou bloquer une IP, la revérifier, supprimer des détections |
+| `settings antiVpn` | Modifier les réglages, clés d'API et webhook Discord compris |
+
+Les admins root les ont toujours.
+
+Avec le plugin [Pelican MCP](https://github.com/olligatorugef/pelican_mcp), les assistants IA reçoivent aussi `avpn_check_ip`, `avpn_detections`, `avpn_stats` (scope `admin:read`, demande `view antiVpn`) et `avpn_list_ip` pour autoriser ou bloquer une IP (scope `admin:write`, demande `manage antiVpn`).
+
 ## Installation
 
 1. Téléchargez `anti-vpn.zip` depuis la [dernière version](https://github.com/olligatorugef/pelican_anti_vpn/releases/latest) et importez-le dans **Admin → Plugins**, ou décompressez-le dans `/var/www/pelican/plugins/anti-vpn`.

@@ -24,6 +24,20 @@ Stop VPN, Tor, proxy, datacenter, malicious and out-of-country connections on yo
 - **Blocked page**: blocked users see a clear message with a "try again" button, in their own language.
 - **English and French**, following each user's language.
 
+## Permissions and Pelican MCP
+
+Anti-VPN adds its own group in **Admin → Roles**, so you can give it to admins who are not root:
+
+| Permission | Allows |
+| --- | --- |
+| `view antiVpn` | See the detections log and statistics |
+| `manage antiVpn` | Allow or block an IP, re-check it, delete detections |
+| `settings antiVpn` | Change the settings, API keys and Discord webhook included |
+
+Root admins always have them.
+
+With the [Pelican MCP](https://github.com/olligatorugef/pelican_mcp) plugin installed, AI assistants also get `avpn_check_ip`, `avpn_detections`, `avpn_stats` (scope `admin:read`, needs `view antiVpn`) and `avpn_list_ip` to allow or block an IP (scope `admin:write`, needs `manage antiVpn`).
+
 ## Installation
 
 1. Download `anti-vpn.zip` from the [latest release](https://github.com/olligatorugef/pelican_anti_vpn/releases/latest) and import it in **Admin → Plugins**, or extract it to `/var/www/pelican/plugins/anti-vpn`.

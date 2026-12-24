@@ -20,6 +20,7 @@ use Xolli\AntiVpn\Filament\Admin\Resources\Detections\Widgets\DetectionStats;
 use Xolli\AntiVpn\Models\Detection;
 use Xolli\AntiVpn\Services\Detector;
 use Xolli\AntiVpn\Support\Countries;
+use Xolli\AntiVpn\Support\Permissions;
 use Xolli\AntiVpn\Support\Settings;
 
 class DetectionResource extends Resource
@@ -39,7 +40,7 @@ class DetectionResource extends Resource
 
     public static function canAccess(): bool
     {
-        return user()?->isRootAdmin() ?? false;
+        return Permissions::can(user(), Permissions::VIEW);
     }
 
     public static function canCreate(): bool
@@ -84,8 +85,14 @@ class DetectionResource extends Resource
         return [DetectionStats::class];
     }
 
+    private static function canManage(): bool
+    {
+        return Permissions::can(user(), Permissions::MANAGE);
+    }
+
     private static function addToList(string $key, string $ip): void
     {
+        abort_unless(self::canManage(), 403);
         Settings::save([$key => array_values(array_unique([...Settings::strings($key), $ip]))]);
         Detector::bumpVersion();
     }
@@ -133,7 +140,7 @@ class DetectionResource extends Resource
                         ->color('success')
                         ->requiresConfirmation()
                         ->modalDescription(fn (Detection $d) => self::t('detections.allow_ip_confirm', ['ip' => $d->ip]))
-                        ->hidden(fn (Detection $d) => in_array($d->ip, Settings::strings('ip_whitelist'), true))
+                        ->hidden(fn (Detection $d) => !self::canManage() || in_array($d->ip, Settings::strings('ip_whitelist'), true))
                         ->action(function (Detection $d) {
                             self::addToList('ip_whitelist', $d->ip);
                             Notification::make()->title(self::t('detections.allowed', ['ip' => $d->ip]))->success()->send();
@@ -144,7 +151,7 @@ class DetectionResource extends Resource
                         ->color('danger')
                         ->requiresConfirmation()
                         ->modalDescription(fn (Detection $d) => self::t('detections.block_ip_confirm', ['ip' => $d->ip]))
-                        ->hidden(fn (Detection $d) => in_array($d->ip, Settings::strings('ip_blocklist'), true))
+                        ->hidden(fn (Detection $d) => !self::canManage() || in_array($d->ip, Settings::strings('ip_blocklist'), true))
                         ->action(function (Detection $d) {
                             self::addToList('ip_blocklist', $d->ip);
                             Notification::make()->title(self::t('detections.blocked_ip', ['ip' => $d->ip]))->success()->send();
@@ -153,6 +160,7 @@ class DetectionResource extends Resource
                         ->label(self::t('detections.recheck'))
                         ->icon('tabler-refresh')
                         ->color('gray')
+                        ->visible(fn () => self::canManage())
                         ->action(function (Detection $d) {
                             $analysis = app(Detector::class)->analyze($d->ip, true);
                             $labels = array_map(Settings::label(...), $analysis['categories']);
@@ -164,7 +172,7 @@ class DetectionResource extends Resource
                 ]),
             ])
             ->toolbarActions([
-                BulkActionGroup::make([DeleteBulkAction::make()]),
+                BulkActionGroup::make([DeleteBulkAction::make()->visible(fn () => self::canManage())]),
             ]);
     }
 

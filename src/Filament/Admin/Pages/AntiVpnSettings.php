@@ -30,6 +30,7 @@ use Xolli\AntiVpn\Services\Detector;
 use Xolli\AntiVpn\Services\IpLists;
 use Xolli\AntiVpn\Services\Notifier;
 use Xolli\AntiVpn\Support\Countries;
+use Xolli\AntiVpn\Support\Permissions;
 use Xolli\AntiVpn\Support\Settings;
 
 /**
@@ -57,7 +58,7 @@ class AntiVpnSettings extends Page implements HasSchemas
 
     public static function canAccess(): bool
     {
-        return user()?->isRootAdmin() ?? false;
+        return Permissions::can(user(), Permissions::SETTINGS);
     }
 
     public static function getNavigationGroup(): string|UnitEnum|null
