@@ -14,7 +14,7 @@ Bloquez les connexions par VPN, Tor, proxy, datacenter, IP malveillantes ou depu
 
 - **7 catégories** : Tor, VPN, proxy, datacenter / hébergeur, IP malveillantes, pays et votre propre liste noire. Pour chacune, choisissez **Ignorer**, **Journaliser** ou **Bloquer**.
 - **Journalisation seule par défaut** : installez-le, regardez les détections pendant quelques jours, puis bloquez ce que vous voulez. Seule la liste noire manuelle est en « Bloquer » dès l'installation.
-- **Vérifié en local** : sorties Tor (torproject.org, rafraîchies toutes les heures), plages VPN et datacenter (X4BNet), FireHOL niveau 1 et plages par pays (ipdeny.com), téléchargées sur le panel et rafraîchies chaque nuit. Les plages sont stockées en JSON puis gardées dans le cache du processus ; la recherche dichotomique est rapide.
+- **Vérifié en local** : sorties Tor (torproject.org, rafraîchies toutes les heures), plages IPv4/IPv6 VPN et datacenter (X4BNet), FireHOL niveau 1 et plages IPv4/IPv6 par pays (ipdeny.com), téléchargées sur le panel et rafraîchies chaque nuit. Les plages sont stockées en JSON puis gardées dans le cache du processus ; la recherche dichotomique est rapide.
 - **Filtre par pays** : signalez une liste de pays, ou n'autorisez qu'une liste de pays. IPv4 et IPv6.
 - **Panel, API et SFTP** : pages et actions Livewire des panels client et serveur, API client, et connexions SFTP (Wings transmet l'IP du client au panel).
 - **Page de connexion aussi** : choisissez des catégories (Tor par exemple) à bloquer avant la connexion, sur les pages de connexion et de mot de passe oublié, OAuth et les passkeys. Désactivé par défaut.
@@ -53,7 +53,7 @@ Avec le plugin [Pelican MCP](https://github.com/olligatorugef/pelican_mcp), les 
 
 4. Ouvrez **Admin → Anti-VPN → Réglages**.
 
-Les listes sont rafraîchies par le planificateur du panel (Tor toutes les heures à :07, les autres chaque nuit à 04:23), et les détections plus anciennes que la durée de conservation sont supprimées chaque nuit à 04:40. La tâche cron du panel (`php artisan schedule:run` chaque minute) doit tourner, comme sur toute installation de Pelican.
+Les listes sont rafraîchies par le planificateur du panel (Tor toutes les heures à :07, les autres chaque nuit à 04:23), et les détections plus anciennes que la durée de conservation sont supprimées chaque nuit à 04:40. Si le téléchargement ou la validation d'une source échoue, la dernière copie JSON valide reste active ; la commande signale l'échec au lieu de la remplacer par une liste incomplète. Après une mise à jour depuis une version utilisant des caches PHP, relancez une fois la commande de rafraîchissement avant d'activer le blocage. La tâche cron du panel (`php artisan schedule:run` chaque minute) doit tourner, comme sur toute installation de Pelican.
 
 ## Derrière un proxy inverse (Cloudflare, Nginx, Traefik…)
 
@@ -91,7 +91,7 @@ Les admins ne sont jamais bloqués, sauf si vous désactivez cette option ou cho
 
 ## Limites
 
-Seuls les accès au panel, à l'API et au SFTP sont filtrés. Les joueurs qui rejoignent un serveur de jeu se connectent directement au serveur et ne passent jamais par le panel.
+Seuls les accès au panel, à l'API et au SFTP sont filtrés. Les flux VPN et datacenter couvrent IPv4 et IPv6 ; les listes de pays sont également chargées pour les deux familles d'adresses. Les joueurs qui rejoignent un serveur de jeu se connectent directement au serveur et ne passent jamais par le panel.
 
 ## Prérequis
 
