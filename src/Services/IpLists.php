@@ -1,12 +1,12 @@
 <?php
 
-namespace Xolli\\AntiVpn\\Services;
+namespace Xolli\AntiVpn\Services;
 
-use Illuminate\\Support\\Facades\\File;
-use Illuminate\\Support\\Facades\\Http;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Throwable;
-use Xolli\\AntiVpn\\Support\\Settings;
+use Xolli\AntiVpn\Support\Settings;
 
 /**
  * IP ranges are downloaded and checked locally; visitor IPs are never sent to list providers.
@@ -152,7 +152,7 @@ class IpLists
     {
         try {
             $json = json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
-        } catch (\\JsonException $e) {
+        } catch (\JsonException $e) {
             throw new RuntimeException("$name: could not encode the downloaded list; previous list kept", 0, $e);
         }
 
