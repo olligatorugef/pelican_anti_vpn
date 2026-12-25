@@ -14,7 +14,7 @@ Bloquez les connexions par VPN, Tor, proxy, datacenter, IP malveillantes ou depu
 
 - **7 catégories** : Tor, VPN, proxy, datacenter / hébergeur, IP malveillantes, pays et votre propre liste noire. Pour chacune, choisissez **Ignorer**, **Journaliser** ou **Bloquer**.
 - **Journalisation seule par défaut** : installez-le, regardez les détections pendant quelques jours, puis bloquez ce que vous voulez. Seule la liste noire manuelle est en « Bloquer » dès l'installation.
-- **Vérifié en local** : sorties Tor (torproject.org, rafraîchies toutes les heures), plages VPN et datacenter (X4BNet), FireHOL niveau 1 et plages par pays (ipdeny.com), téléchargées sur le panel et rafraîchies chaque nuit. Une vérification est une recherche dichotomique dans une liste gardée en mémoire par OPcache : elle prend quelques microsecondes.
+- **Vérifié en local** : sorties Tor (torproject.org, rafraîchies toutes les heures), plages VPN et datacenter (X4BNet), FireHOL niveau 1 et plages par pays (ipdeny.com), téléchargées sur le panel et rafraîchies chaque nuit. Les plages sont stockées en JSON puis gardées dans le cache du processus ; la recherche dichotomique est rapide.
 - **Filtre par pays** : signalez une liste de pays, ou n'autorisez qu'une liste de pays. IPv4 et IPv6.
 - **Panel, API et SFTP** : pages et actions Livewire des panels client et serveur, API client, et connexions SFTP (Wings transmet l'IP du client au panel).
 - **Page de connexion aussi** : choisissez des catégories (Tor par exemple) à bloquer avant la connexion, sur les pages de connexion et de mot de passe oublié, OAuth et les passkeys. Désactivé par défaut.
