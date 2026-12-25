@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/../src/Services/IpLists.php';
-
 use Xolli\AntiVpn\Services\IpLists;
+
+require __DIR__ . '/../src/Services/IpLists.php';
 
 $lists = new IpLists();
 $compiled = $lists->compile(implode("\n", [
