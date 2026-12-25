@@ -249,15 +249,108 @@ class IpLists
 
         $file = self::dir() . "/$name.json";
         try {
-            $data = is_file($file)
-                ? json_decode(File::get($file), true, 512, JSON_THROW_ON_ERROR)
-                : null;
+            if (is_file($file)) {
+                $data = json_decode(File::get($file), true, 512, JSON_THROW_ON_ERROR);
+            } else {
+                // One-time, non-executing migration of cache files created by older plugin versions.
+                $legacy = self::dir() . "/$name.php";
+                $data = is_file($legacy) ? $this->decodeLegacyExport(File::get($legacy)) : null;
+                if (is_array($data)) {
+                    $this->store($name, $data);
+                }
+            }
         } catch (Throwable $e) {
             report($e);
             $data = null;
         }
 
         return self::$loaded[$name] = is_array($data) ? $data : null;
+    }
+
+    /**
+     * Parse the restricted var_export() grammar used by legacy cache files.
+     * This deliberately never includes/evaluates the old PHP file.
+     */
+    private function decodeLegacyExport(string $source): ?array
+    {
+        $tokens = array_values(array_filter(token_get_all($source), static function ($token) {
+            return !is_array($token) || !in_array($token[0], [
+                T_OPEN_TAG, T_CLOSE_TAG, T_WHITESPACE, T_COMMENT, T_DOC_COMMENT,
+            ], true);
+        }));
+        $index = 0;
+        $next = static function () use (&$tokens, &$index) {
+            return $tokens[$index] ?? null;
+        };
+        $take = static function () use (&$tokens, &$index) {
+            return $tokens[$index++] ?? null;
+        };
+        $value = null;
+        $value = function () use (&$value, $next, $take): mixed {
+            $token = $take();
+            if ($token === null) {
+                throw new RuntimeException('Unexpected end of legacy cache.');
+            }
+            $id = is_array($token) ? $token[0] : null;
+            $text = is_array($token) ? $token[1] : $token;
+
+            if ($id === T_ARRAY || $text === '[') {
+                $open = $text === '[' ? '[' : $take();
+                $close = $open === '[' ? ']' : ')';
+                $out = [];
+                while (($peek = $next()) !== $close) {
+                    if ($peek === null) {
+                        throw new RuntimeException('Unclosed legacy cache array.');
+                    }
+                    $first = $value();
+                    if ($next() === '=>') {
+                        $take();
+                        $out[$first] = $value();
+                    } else {
+                        $out[] = $first;
+                    }
+                    if ($next() === ',') {
+                        $take();
+                    } elseif ($next() !== $close) {
+                        throw new RuntimeException('Invalid legacy cache array separator.');
+                    }
+                }
+                $take();
+
+                return $out;
+            }
+
+            if ($id === T_CONSTANT_ENCAPSED_STRING) {
+                $quote = $text[0];
+                $inner = substr($text, 1, -1);
+
+                return $quote === "'"
+                    ? str_replace(["\\\\", "\\'"], ["\\", "'"], $inner)
+                    : stripcslashes($inner);
+            }
+            if ($id === T_LNUMBER || $id === T_DNUMBER) {
+                return str_contains(strtolower($text), ['.', 'e']) ? (float) $text : (int) $text;
+            }
+            if ($id === T_STRING) {
+                return match (strtolower($text)) {
+                    'null' => null,
+                    'true' => true,
+                    'false' => false,
+                    default => throw new RuntimeException('Unsupported legacy cache value.'),
+                };
+            }
+
+            throw new RuntimeException('Unsupported legacy cache token.');
+        };
+
+        // var_export() output is exactly: return array (...);.
+        $return = $take();
+        if (!is_array($return) || $return[0] !== T_RETURN) {
+            return null;
+        }
+        $data = $value();
+
+        return is_array($data) ? $data : null;
     }
 
     /** @param array{v4: array, v6: array} $ranges */
