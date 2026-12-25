@@ -1,31 +1,45 @@
 <?php
 
-namespace Xolli\AntiVpn\Services;
+namespace Xolli\\AntiVpn\\Services;
 
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
+use Illuminate\\Support\\Facades\\File;
+use Illuminate\\Support\\Facades\\Http;
 use RuntimeException;
 use Throwable;
-use Xolli\AntiVpn\Support\Settings;
+use Xolli\\AntiVpn\\Support\\Settings;
 
 /**
- * Free IP lists, downloaded to the panel and checked locally: no visitor IP is sent anywhere.
- *   tor        official Tor exit nodes (torproject.org), every hour
- *   vpn        VPN provider ranges (X4BNet lists_vpn), every night
- *   datacenter hosting and cloud ranges (X4BNet lists_vpn), every night
- *   malicious  FireHOL level 1 (attack networks, botnets, spam), every night
- *   countries  per-country ranges (ipdeny.com) for the countries selected in the settings, every night
+ * IP ranges are downloaded and checked locally; visitor IPs are never sent to list providers.
+ * Compiled ranges are stored as JSON (never executable PHP) and searched by bisection.
  *
- * Each list is compiled into sorted, merged ranges (IPv4 as integers, IPv6 as hex strings)
- * searched by bisection, and cached as a PHP file in storage/app/anti-vpn so OPcache keeps it in memory.
+ * VPN and datacenter feeds include both address families. Country feeds also include IPv4
+ * and IPv6. Tor and FireHOL are parsed for both families when their feeds provide them.
  */
 class IpLists
 {
     public const SOURCES = [
-        'tor' => ['url' => 'https://check.torproject.org/torbulkexitlist', 'label' => 'Tor (torproject.org)'],
-        'vpn' => ['url' => 'https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv4.txt', 'label' => 'VPN (X4BNet)'],
-        'datacenter' => ['url' => 'https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv4.txt', 'label' => 'Datacenter (X4BNet)'],
-        'malicious' => ['url' => 'https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level1.netset', 'label' => 'FireHOL level 1'],
+        'tor' => [
+            'urls' => ['https://check.torproject.org/torbulkexitlist'],
+            'label' => 'Tor (torproject.org)',
+        ],
+        'vpn' => [
+            'urls' => [
+                'https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv4.txt',
+                'https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv6.txt',
+            ],
+            'label' => 'VPN (X4BNet)',
+        ],
+        'datacenter' => [
+            'urls' => [
+                'https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv4.txt',
+                'https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv6.txt',
+            ],
+            'label' => 'Datacenter (X4BNet)',
+        ],
+        'malicious' => [
+            'urls' => ['https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level1.netset'],
+            'label' => 'FireHOL level 1',
+        ],
     ];
 
     public const COUNTRY_V4 = 'https://www.ipdeny.com/ipblocks/data/aggregated/%s-aggregated.zone';
@@ -46,7 +60,7 @@ class IpLists
         return [...array_keys(self::SOURCES), 'countries'];
     }
 
-    /** @return array<string, int> list name => number of entries */
+    /** @return array<string, int> list name => number of source entries */
     public function refresh(?array $only = null): array
     {
         File::ensureDirectoryExists(self::dir());
@@ -56,14 +70,18 @@ class IpLists
             if ($only !== null && !in_array($name, $only, true)) {
                 continue;
             }
-            $compiled = $name === 'countries' ? $this->downloadCountries() : $this->downloadList($name);
-            if ($compiled === null) {
-                File::delete(self::dir() . "/$name.php");
-                unset(self::$loaded[$name]);
+
+            // No selected countries is an intentional configuration change, not a feed failure.
+            if ($name === 'countries' && Settings::strings('countries') === []) {
+                File::delete(self::dir() . '/countries.json');
+                unset(self::$loaded['countries']);
                 $result[$name] = 0;
 
                 continue;
             }
+
+            // Any exception leaves the last successfully stored JSON file untouched.
+            $compiled = $name === 'countries' ? $this->downloadCountries() : $this->downloadList($name);
             $compiled['updated_at'] = now()->toIso8601String();
             $this->store($name, $compiled);
             $result[$name] = $compiled['count'];
@@ -74,51 +92,57 @@ class IpLists
 
     private function downloadList(string $name): array
     {
-        $response = Http::timeout(60)->retry(2, 2000, throw: false)->get(self::SOURCES[$name]['url']);
-        if (!$response->successful()) {
-            throw new RuntimeException("$name: HTTP {$response->status()}");
+        $body = '';
+        foreach (self::SOURCES[$name]['urls'] as $url) {
+            $response = Http::timeout(60)->retry(2, 2000, throw: false)->get($url);
+            if (!$response->successful()) {
+                throw new RuntimeException("$name: HTTP {$response->status()} from $url; previous list kept");
+            }
+            if (trim($response->body()) === '') {
+                throw new RuntimeException("$name: empty response from $url; previous list kept");
+            }
+            $body .= "\\n" . $response->body();
         }
-        $compiled = $this->compile($response->body());
-        // Safety net: an empty list is almost certainly a download problem, keep the previous one.
+
+        $compiled = $this->compile($body);
         if ($compiled['count'] < 10) {
-            throw new RuntimeException("$name: only {$compiled['count']} entries, previous list kept");
+            throw new RuntimeException("$name: only {$compiled['count']} valid entries; previous list kept");
         }
 
         return $compiled;
     }
 
-    /** One compiled range set per selected country, or null when no country is selected. */
-    private function downloadCountries(): ?array
+    /** Download a complete snapshot for every selected country, or preserve the previous snapshot. */
+    private function downloadCountries(): array
     {
         $codes = array_values(array_unique(array_map('strtolower', Settings::strings('countries'))));
         if ($codes === []) {
-            return null;
+            return ['codes' => [], 'count' => 0, 'missing' => []];
         }
 
         $out = ['codes' => [], 'count' => 0, 'missing' => []];
         foreach ($codes as $code) {
             if (!preg_match('/^[a-z]{2}$/', $code)) {
-                continue;
+                throw new RuntimeException("countries: invalid country code '$code'; previous list kept");
             }
+
             $body = '';
-            foreach ([self::COUNTRY_V4, self::COUNTRY_V6] as $url) {
-                $response = Http::timeout(30)->retry(2, 1000, throw: false)->get(sprintf($url, $code));
-                if ($response->successful()) {
-                    $body .= "\n" . $response->body();
+            foreach ([self::COUNTRY_V4, self::COUNTRY_V6] as $template) {
+                $url = sprintf($template, $code);
+                $response = Http::timeout(30)->retry(2, 1000, throw: false)->get($url);
+                if (!$response->successful()) {
+                    throw new RuntimeException("countries: HTTP {$response->status()} for " . strtoupper($code) . "; previous list kept");
                 }
+                $body .= "\\n" . $response->body();
             }
+
             $compiled = $this->compile($body);
             if ($compiled['count'] === 0) {
-                $out['missing'][] = strtoupper($code);
-
-                continue;
+                throw new RuntimeException('countries: no valid ranges for ' . strtoupper($code) . '; previous list kept');
             }
+
             $out['codes'][strtoupper($code)] = ['v4' => $compiled['v4'], 'v6' => $compiled['v6']];
             $out['count'] += $compiled['count'];
-        }
-
-        if ($out['codes'] === []) {
-            throw new RuntimeException('countries: no country list could be downloaded, previous list kept');
         }
 
         return $out;
@@ -126,12 +150,18 @@ class IpLists
 
     private function store(string $name, array $data): void
     {
-        $file = self::dir() . "/$name.php";
-        File::replace($file, '<?php return ' . var_export($data, true) . ';');
-        if (function_exists('opcache_invalidate')) {
-            @opcache_invalidate($file, true);
+        try {
+            $json = json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        } catch (\\JsonException $e) {
+            throw new RuntimeException("$name: could not encode the downloaded list; previous list kept", 0, $e);
         }
+
+        $file = self::dir() . "/$name.json";
+        File::replace($file, $json . PHP_EOL);
         unset(self::$loaded[$name]);
+
+        // Remove the old executable cache only after the replacement JSON is safely written.
+        File::delete(self::dir() . "/$name.php");
     }
 
     /** @return array{v4: array<int, array{0:int,1:int}>, v6: array<int, array{0:string,1:string}>, count: int} */
@@ -141,12 +171,12 @@ class IpLists
         $v6 = [];
         $count = 0;
 
-        foreach (preg_split('/\r?\n/', $body) as $line) {
-            $line = trim(preg_replace('/[#;].*$/', '', $line));
+        foreach (preg_split('/\\r?\\n/', $body) as $line) {
+            $line = trim(preg_replace('/[#;].*$/', '', $line) ?? '');
             if ($line === '') {
                 continue;
             }
-            $line = preg_split('/\s+/', $line)[0];
+            $line = preg_split('/\\s+/', $line)[0];
             [$ip, $bits] = array_pad(explode('/', $line, 2), 2, null);
 
             if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
@@ -193,15 +223,18 @@ class IpLists
     {
         usort($ranges, fn ($a, $b) => $numeric ? $a[0] <=> $b[0] : strcmp($a[0], $b[0]));
         $merged = [];
-        foreach ($ranges as $r) {
+        foreach ($ranges as $range) {
             $last = count($merged) - 1;
-            $touches = $last >= 0 && ($numeric ? $r[0] <= $merged[$last][1] + 1 : strcmp($r[0], $merged[$last][1]) <= 0);
+            $touches = $last >= 0 && ($numeric
+                ? $range[0] <= $merged[$last][1] + 1
+                : strcmp($range[0], $merged[$last][1]) <= 0);
+
             if ($touches) {
-                if ($numeric ? $r[1] > $merged[$last][1] : strcmp($r[1], $merged[$last][1]) > 0) {
-                    $merged[$last][1] = $r[1];
+                if ($numeric ? $range[1] > $merged[$last][1] : strcmp($range[1], $merged[$last][1]) > 0) {
+                    $merged[$last][1] = $range[1];
                 }
             } else {
-                $merged[] = $r;
+                $merged[] = $range;
             }
         }
 
@@ -213,9 +246,12 @@ class IpLists
         if (array_key_exists($name, self::$loaded)) {
             return self::$loaded[$name];
         }
-        $file = self::dir() . "/$name.php";
+
+        $file = self::dir() . "/$name.json";
         try {
-            $data = is_file($file) ? require $file : null;
+            $data = is_file($file)
+                ? json_decode(File::get($file), true, 512, JSON_THROW_ON_ERROR)
+                : null;
         } catch (Throwable $e) {
             report($e);
             $data = null;
@@ -230,27 +266,23 @@ class IpLists
         if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
             $needle = ip2long($ip);
             $list = $ranges['v4'] ?? [];
-            $cmp = fn ($a, $b) => $a <=> $b;
+            $compare = fn ($a, $b) => $a <=> $b;
         } elseif (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
             $needle = bin2hex(inet_pton($ip));
             $list = $ranges['v6'] ?? [];
-            // Older list files stored IPv6 as CIDR strings: ignore them until the next refresh.
-            if ($list !== [] && !is_array($list[0])) {
-                return false;
-            }
-            $cmp = fn ($a, $b) => strcmp($a, $b);
+            $compare = fn ($a, $b) => strcmp($a, $b);
         } else {
             return false;
         }
 
-        $lo = 0;
-        $hi = count($list) - 1;
-        while ($lo <= $hi) {
-            $mid = intdiv($lo + $hi, 2);
-            if ($cmp($needle, $list[$mid][0]) < 0) {
-                $hi = $mid - 1;
-            } elseif ($cmp($needle, $list[$mid][1]) > 0) {
-                $lo = $mid + 1;
+        $low = 0;
+        $high = count($list) - 1;
+        while ($low <= $high) {
+            $middle = intdiv($low + $high, 2);
+            if ($compare($needle, $list[$middle][0]) < 0) {
+                $high = $middle - 1;
+            } elseif ($compare($needle, $list[$middle][1]) > 0) {
+                $low = $middle + 1;
             } else {
                 return true;
             }
@@ -303,7 +335,11 @@ class IpLists
         $out = [];
         foreach (self::names() as $name) {
             $list = $this->load($name);
-            $out[$name] = ['count' => $list['count'] ?? null, 'updated_at' => $list['updated_at'] ?? null, 'missing' => $list['missing'] ?? []];
+            $out[$name] = [
+                'count' => $list['count'] ?? null,
+                'updated_at' => $list['updated_at'] ?? null,
+                'missing' => $list['missing'] ?? [],
+            ];
         }
 
         return $out;
