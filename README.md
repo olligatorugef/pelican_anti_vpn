@@ -14,7 +14,7 @@ Stop VPN, Tor, proxy, datacenter, malicious and out-of-country connections on yo
 
 - **7 categories**: Tor, VPN, proxy, datacenter / hosting, malicious IPs, countries and your own blocklist. For each one, choose **Ignore**, **Log** or **Block**.
 - **Log-only by default**: install it, watch the detections for a few days, then block what you want. The manual blocklist is the only category set to Block out of the box.
-- **Checked locally**: Tor exit nodes (torproject.org, refreshed every hour), VPN and datacenter ranges (X4BNet), FireHOL level 1 and country ranges (ipdeny.com), downloaded to the panel and refreshed every night. Lookups are a bisection search in a list cached by OPcache, so they take microseconds.
+- **Checked locally**: Tor exit nodes (torproject.org, refreshed every hour), VPN and datacenter ranges (X4BNet), FireHOL level 1 and country ranges (ipdeny.com), downloaded to the panel and refreshed every night. Lookups are a bisection search in a list stored as JSON and loaded into the process cache, so they take microseconds.
 - **Country filter**: flag a list of countries, or allow only a list of countries. IPv4 and IPv6.
 - **Panel, API and SFTP**: pages and Livewire actions of the client and server panels, the client API, and SFTP sign-ins (Wings sends the client's IP to the panel).
 - **Sign-in page too**: choose categories (Tor for example) to block before sign-in, on the login and password reset pages, OAuth and passkeys. Off by default.
