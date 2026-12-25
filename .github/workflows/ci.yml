@@ -24,3 +24,13 @@ jobs:
         run: php tests/smoke.php
       - name: Validate plugin manifest
         run: php -r 'json_decode(file_get_contents("plugin.json"), true, 512, JSON_THROW_ON_ERROR);'
+      - name: Package plugin for manual testing
+        run: |
+          zip -qr "Anti-VPN-test.zip" . -x ".git/*" "vendor/*" "node_modules/*"
+      - name: Upload test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Anti-VPN-test
+          path: Anti-VPN-test.zip
+          if-no-files-found: error
+          retention-days: 7
