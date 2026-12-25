@@ -329,7 +329,7 @@ class IpLists
                     : stripcslashes($inner);
             }
             if ($id === T_LNUMBER || $id === T_DNUMBER) {
-                return str_contains(strtolower($text), ['.', 'e']) ? (float) $text : (int) $text;
+                return strpbrk(strtolower($text), '.e') !== false ? (float) $text : (int) $text;
             }
             if ($id === T_STRING) {
                 return match (strtolower($text)) {
