@@ -20,5 +20,7 @@ jobs:
           php-version: "8.3"
       - name: Check PHP syntax
         run: find . -type f -name "*.php" -not -path "./vendor/*" -print0 | xargs -0 -n1 php -l
+      - name: Smoke-test IPv4 and IPv6 ranges
+        run: php tests/smoke.php
       - name: Validate plugin manifest
         run: php -r 'json_decode(file_get_contents("plugin.json"), true, 512, JSON_THROW_ON_ERROR);'
