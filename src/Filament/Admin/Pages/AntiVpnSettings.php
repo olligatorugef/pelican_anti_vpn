@@ -184,6 +184,8 @@ class AntiVpnSettings extends Page implements HasSchemas
                                 ->label(fn (Get $get) => self::t($get('country_mode') === 'allow' ? 'settings.countries_allowed' : 'settings.countries_denied'))
                                 ->helperText(fn () => isset($lists['countries']['count'])
                                     ? $listHelp('countries') . ($lists['countries']['missing'] ? ' · ' . self::t('settings.countries_missing', ['codes' => implode(', ', $lists['countries']['missing'])]) : '')
+                                        . ($lists['countries']['missing'] && Settings::get('country_mode') === 'allow' ? ' ' . self::t('settings.countries_paused') : '')
+                                        . ($lists['countries']['stale'] ? ' · ' . self::t('settings.countries_stale', ['codes' => implode(', ', $lists['countries']['stale'])]) : '')
                                     : self::t('settings.countries_none'))
                                 ->multiple()
                                 ->searchable()

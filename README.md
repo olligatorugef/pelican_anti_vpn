@@ -53,7 +53,7 @@ With the [Pelican MCP](https://github.com/olligatorugef/pelican_mcp) plugin inst
 
 4. Open **Admin → Anti-VPN → Settings**.
 
-The lists are refreshed by the panel's scheduler (Tor every hour at :07, the others every night at 04:23), and detections older than the retention period are removed every night at 04:40. If a feed download or validation fails, its previous valid JSON snapshot remains active; the refresh command reports a failure instead of replacing it with an incomplete list. After upgrading from a version that used PHP cache files, run the refresh command once before enabling blocking. The panel's cron job (`php artisan schedule:run` every minute) must be running, as it is on every Pelican install.
+The lists are refreshed by the panel's scheduler (Tor every hour at :07, the others every night at 04:23), and detections older than the retention period are removed every night at 04:40. If a feed download or validation fails, its previous valid JSON snapshot remains active; the refresh command reports a failure instead of replacing it with an incomplete list. Countries are kept one by one: a country that fails keeps its last good list while the others are updated, and a country that never had one pauses "Allow only" instead of locking its users out (the settings page says which). After upgrading from a version that used PHP cache files, run the refresh command once before enabling blocking. The panel's cron job (`php artisan schedule:run` every minute) must be running, as it is on every Pelican install.
 
 ## Behind a reverse proxy (Cloudflare, Nginx, Traefik…)
 

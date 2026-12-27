@@ -135,6 +135,8 @@ return [
         'countries_allowed' => 'Pays autorisés',
         'countries_none' => 'Aucun pays choisi : le filtre est inactif.',
         'countries_missing' => 'pas de liste pour :codes',
+        'countries_paused' => '(« Autoriser uniquement » ne signale personne tant qu\'elle manque : retirez ce pays si aucune liste n\'existe)',
+        'countries_stale' => 'dernier téléchargement échoué pour :codes, liste précédente gardée',
         'countries_downloaded' => 'Listes des pays téléchargées (:count plages)',
 
         'exemptions_title' => 'Jamais bloqués',

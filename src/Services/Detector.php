@@ -141,7 +141,11 @@ class Detector
         if ($loaded !== []) {
             $match = $this->lists->country($ip);
             $country = $match ?? $country;
-            $flagged = Settings::get('country_mode') === 'allow' ? $match === null : $match !== null;
+            // "Allow only": while an allowed country has no list at all, an unknown IP may belong
+            // to it, so nobody is flagged rather than locking its users out.
+            $flagged = Settings::get('country_mode') === 'allow'
+                ? $match === null && $this->lists->missingCountries() === []
+                : $match !== null;
             if ($flagged) {
                 $categories[] = 'country';
                 $sources['country'] = $match ?? ('not in ' . implode(',', $loaded));

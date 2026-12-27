@@ -2,8 +2,10 @@
 
 namespace Xolli\AntiVpn\Services;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 use Xolli\AntiVpn\Support\Settings;
@@ -82,7 +84,7 @@ class IpLists
 
             // Any exception leaves the last successfully stored JSON file untouched.
             $compiled = $name === 'countries' ? $this->downloadCountries() : $this->downloadList($name);
-            $compiled['updated_at'] = now()->toIso8601String();
+            $compiled['updated_at'] ??= now()->toIso8601String();
             $this->store($name, $compiled);
             $result[$name] = $compiled['count'];
         }
@@ -112,40 +114,67 @@ class IpLists
         return $compiled;
     }
 
-    /** Download a complete snapshot for every selected country, or preserve the previous snapshot. */
+    /**
+     * Ranges of every selected country. Each country keeps its own last good copy, so a failed
+     * download never removes it from the filter and never holds back the other countries.
+     */
     private function downloadCountries(): array
     {
-        $codes = array_values(array_unique(array_map('strtolower', Settings::strings('countries'))));
-        if ($codes === []) {
-            return ['codes' => [], 'count' => 0, 'missing' => []];
-        }
+        $codes = array_values(array_unique(array_map('strtoupper', Settings::strings('countries'))));
+        $previous = $this->load('countries') ?? [];
+        $out = ['codes' => [], 'count' => 0, 'missing' => [], 'stale' => []];
+        $downloaded = false;
 
-        $out = ['codes' => [], 'count' => 0, 'missing' => []];
         foreach ($codes as $code) {
-            if (!preg_match('/^[a-z]{2}$/', $code)) {
-                throw new RuntimeException("countries: invalid country code '$code'; previous list kept");
+            if (!preg_match('/^[A-Z]{2}$/', $code)) {
+                continue;
             }
 
-            $body = '';
-            foreach ([self::COUNTRY_V4, self::COUNTRY_V6] as $template) {
-                $url = sprintf($template, $code);
-                $response = Http::timeout(30)->retry(2, 1000, throw: false)->get($url);
-                if (!$response->successful()) {
-                    throw new RuntimeException("countries: HTTP {$response->status()} for " . strtoupper($code) . "; previous list kept");
+            $ranges = [];
+            foreach (['v4' => self::COUNTRY_V4, 'v6' => self::COUNTRY_V6] as $family => $template) {
+                $ranges[$family] = $this->downloadCountry(sprintf($template, strtolower($code)), $family);
+                if ($ranges[$family] !== null) {
+                    $downloaded = true;
+
+                    continue;
                 }
-                $body .= "\n" . $response->body();
+                $ranges[$family] = $previous['codes'][$code][$family] ?? [];
+                if ($ranges[$family] !== []) {
+                    $out['stale'][$code] = $code;
+                }
             }
 
-            $compiled = $this->compile($body);
-            if ($compiled['count'] === 0) {
-                throw new RuntimeException('countries: no valid ranges for ' . strtoupper($code) . '; previous list kept');
-            }
+            if ($ranges['v4'] === [] && $ranges['v6'] === []) {
+                $out['missing'][] = $code;
 
-            $out['codes'][strtoupper($code)] = ['v4' => $compiled['v4'], 'v6' => $compiled['v6']];
-            $out['count'] += $compiled['count'];
+                continue;
+            }
+            $out['codes'][$code] = $ranges;
+            $out['count'] += count($ranges['v4']) + count($ranges['v6']);
+        }
+        $out['stale'] = array_values($out['stale']);
+
+        if ($out['stale'] !== [] || $out['missing'] !== []) {
+            Log::warning('[anti-vpn] country lists: last good copy kept for [' . implode(', ', $out['stale']) . '], no list for [' . implode(', ', $out['missing']) . ']');
+        }
+        if (!$downloaded && isset($previous['updated_at'])) {
+            $out['updated_at'] = $previous['updated_at'];
         }
 
         return $out;
+    }
+
+    /** @return array<int, array>|null the ranges, or null when the download failed or holds no range */
+    private function downloadCountry(string $url, string $family): ?array
+    {
+        try {
+            $response = Http::timeout(30)->retry(2, 1000, throw: false)->get($url);
+        } catch (ConnectionException) {
+            return null;
+        }
+        $ranges = $response->successful() ? $this->compile($response->body())[$family] : [];
+
+        return $ranges === [] ? null : $ranges;
     }
 
     private function store(string $name, array $data): void
@@ -331,7 +360,13 @@ class IpLists
         return array_keys($this->load('countries')['codes'] ?? []);
     }
 
-    /** @return array<string, array{count: int|null, updated_at: string|null}> */
+    /** @return string[] selected countries without any list, not even an older copy */
+    public function missingCountries(): array
+    {
+        return array_values(array_diff(array_map('strtoupper', Settings::strings('countries')), $this->loadedCountries()));
+    }
+
+    /** @return array<string, array{count: int|null, updated_at: string|null, missing: string[], stale: string[]}> */
     public function status(): array
     {
         $out = [];
@@ -341,6 +376,7 @@ class IpLists
                 'count' => $list['count'] ?? null,
                 'updated_at' => $list['updated_at'] ?? null,
                 'missing' => $list['missing'] ?? [],
+                'stale' => $list['stale'] ?? [],
             ];
         }
 

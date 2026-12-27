@@ -135,6 +135,8 @@ return [
         'countries_allowed' => 'Allowed countries',
         'countries_none' => 'No country selected: the filter is off.',
         'countries_missing' => 'no list for :codes',
+        'countries_paused' => '(nobody is flagged by "Allow only" until it is downloaded: remove the country if no list exists)',
+        'countries_stale' => 'last download failed for :codes, previous list kept',
         'countries_downloaded' => 'Country lists downloaded (:count ranges)',
 
         'exemptions_title' => 'Never blocked',
