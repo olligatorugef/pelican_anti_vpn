@@ -113,7 +113,7 @@ return [
         'help' => [
             'tor' => 'Liste officielle des sorties Tor, et visiteurs Tor qui arrivent par Cloudflare.',
             'vpn' => 'Plages des fournisseurs VPN connus (NordVPN, Proton, Mullvad…).',
-            'proxy' => 'Nécessite proxycheck.io (onglet Services externes).',
+            'proxy' => 'Nécessite proxycheck.io, ou VPNDetection avec un abonnement payant (onglet Services externes).',
             'datacenter' => 'Serveurs et clouds (OVH, AWS, Hetzner…). Peut toucher des utilisateurs légitimes qui se connectent depuis un serveur.',
             'malicious' => 'FireHOL niveau 1 (botnets, attaques, spam) et, en option, AbuseIPDB.',
             'country' => 'Que faire d\'une connexion venant d\'un pays filtré.',
@@ -159,9 +159,13 @@ return [
         'proxycheck' => 'proxycheck.io (VPN, proxy, Tor, pays)',
         'proxycheck_help' => 'Gratuit : 100 requêtes par jour sans clé, 1 000 par jour avec une clé gratuite.',
         'proxycheck_key' => 'Clé proxycheck.io',
+        'vpndetection' => 'VPNDetection (VPN, Tor, pays)',
+        'vpndetection_help' => 'Clé gratuite requise (50 000 requêtes par mois). Un abonnement payant ajoute les proxys et les datacenters.',
+        'vpndetection_key' => 'Clé VPNDetection',
         'abuseipdb' => 'AbuseIPDB (IP signalées)',
         'abuseipdb_help' => 'Clé gratuite requise (1 000 requêtes par jour).',
         'abuseipdb_key' => 'Clé AbuseIPDB',
+        'required_for_vpndetection' => 'Requise pour VPNDetection',
         'required_for_abuseipdb' => 'Requise pour AbuseIPDB',
         'abuseipdb_threshold' => 'Score AbuseIPDB à partir duquel l\'IP est « malveillante »',
 

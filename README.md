@@ -20,7 +20,7 @@ Stop VPN, Tor, proxy, datacenter, malicious and out-of-country connections on yo
 - **Sign-in page too**: choose categories (Tor for example) to block before sign-in, on the login and password reset pages, OAuth and passkeys. Off by default.
 - **Tor through Cloudflare**: visitors served by Cloudflare's Onion Routing use no exit node, and are still detected as Tor.
 - **Allow and block lists**: always-allowed IPs and ranges (left out of the detections and alerts), a manual blocklist, exempted users, and admins never blocked (on by default). IPv4 and IPv6, with or without a /mask.
-- **Optional external services**: proxycheck.io (VPN, proxy, Tor, country, provider) and AbuseIPDB (reported IPs, abuse score). Keys are encrypted with your APP_KEY.
+- **Optional external services**: proxycheck.io (VPN, proxy, Tor, country, provider), [VPNDetection](https://vpndetection.io/) (VPN, Tor, country) and AbuseIPDB (reported IPs, abuse score). Keys are encrypted with your APP_KEY.
 - **Discord alerts**: a message for every blocked connection, or for every detection, with the IP, user, categories and country.
 - **Detections log**: every flagged connection with its date, IP, country, user, categories, place (sign-in, panel, API, SFTP) and sources. Filters, one-click "always allow" or "add to the blocklist", and statistics for the last 24 hours and 7 days.
 - **Blocked page**: blocked users see a clear message with a "try again" button, in their own language.
@@ -85,7 +85,8 @@ Admins are never blocked unless you turn that option off, or choose categories t
 ## Privacy
 
 - The free lists are checked on your panel: no visitor IP leaves it.
-- proxycheck.io and AbuseIPDB, when you turn them on, receive the IP to check, once per IP and per cache period (6 hours by default).
+- proxycheck.io, VPNDetection and AbuseIPDB, when you turn them on, receive the IP to check, once per IP and per cache period (6 hours by default).
+- VPNDetection keeps a record of each lookup (the IP, the time and the key's account) for 13 months, as its [privacy policy](https://vpndetection.io/privacy) says.
 - Discord alerts contain the IP, username, categories and country.
 - The detections log is kept 90 days by default (configurable).
 

@@ -113,7 +113,7 @@ return [
         'help' => [
             'tor' => 'Official list of Tor exit nodes, and Tor visitors that arrive through Cloudflare.',
             'vpn' => 'Ranges of known VPN providers (NordVPN, Proton, Mullvad…).',
-            'proxy' => 'Needs proxycheck.io (External services tab).',
+            'proxy' => 'Needs proxycheck.io, or VPNDetection on a paid plan (External services tab).',
             'datacenter' => 'Servers and clouds (OVH, AWS, Hetzner…). Can catch real users who connect from a server.',
             'malicious' => 'FireHOL level 1 (botnets, attacks, spam) and, optionally, AbuseIPDB.',
             'country' => 'What to do with a connection from a filtered country.',
@@ -159,9 +159,13 @@ return [
         'proxycheck' => 'proxycheck.io (VPN, proxy, Tor, country)',
         'proxycheck_help' => 'Free: 100 queries a day without a key, 1,000 a day with a free key.',
         'proxycheck_key' => 'proxycheck.io key',
+        'vpndetection' => 'VPNDetection (VPN, Tor, country)',
+        'vpndetection_help' => 'Free key required (50,000 lookups a month). A paid plan adds proxies and datacenters.',
+        'vpndetection_key' => 'VPNDetection key',
         'abuseipdb' => 'AbuseIPDB (reported IPs)',
         'abuseipdb_help' => 'Free key required (1,000 queries a day).',
         'abuseipdb_key' => 'AbuseIPDB key',
+        'required_for_vpndetection' => 'Required for VPNDetection',
         'required_for_abuseipdb' => 'Required for AbuseIPDB',
         'abuseipdb_threshold' => 'AbuseIPDB score from which an IP is "malicious"',
 

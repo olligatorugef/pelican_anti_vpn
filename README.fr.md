@@ -20,7 +20,7 @@ Bloquez les connexions par VPN, Tor, proxy, datacenter, IP malveillantes ou depu
 - **Page de connexion aussi** : choisissez des catégories (Tor par exemple) à bloquer avant la connexion, sur les pages de connexion et de mot de passe oublié, OAuth et les passkeys. Désactivé par défaut.
 - **Tor via Cloudflare** : les visiteurs servis par l'Onion Routing de Cloudflare n'utilisent aucun nœud de sortie, et sont quand même détectés comme Tor.
 - **Listes blanche et noire** : IP et plages toujours autorisées (absentes des détections et des alertes), liste noire manuelle, utilisateurs exemptés, et admins jamais bloqués (activé par défaut). IPv4 et IPv6, avec ou sans /masque.
-- **Services externes en option** : proxycheck.io (VPN, proxy, Tor, pays, fournisseur) et AbuseIPDB (IP signalées, score d'abus). Les clés sont chiffrées avec votre APP_KEY.
+- **Services externes en option** : proxycheck.io (VPN, proxy, Tor, pays, fournisseur), [VPNDetection](https://vpndetection.io/) (VPN, Tor, pays) et AbuseIPDB (IP signalées, score d'abus). Les clés sont chiffrées avec votre APP_KEY.
 - **Alertes Discord** : un message pour chaque connexion bloquée, ou pour chaque détection, avec l'IP, l'utilisateur, les catégories et le pays.
 - **Journal des détections** : chaque connexion signalée avec sa date, son IP, son pays, l'utilisateur, les catégories, l'endroit (connexion, panel, API, SFTP) et les sources. Filtres, « toujours autoriser » ou « ajouter à la liste noire » en un clic, et statistiques sur 24 heures et 7 jours.
 - **Page de blocage** : les utilisateurs bloqués voient un message clair avec un bouton « réessayer », dans leur langue.
@@ -85,7 +85,8 @@ Les admins ne sont jamais bloqués, sauf si vous désactivez cette option ou cho
 ## Vie privée
 
 - Les listes gratuites sont vérifiées sur votre panel : aucune IP de visiteur n'en sort.
-- proxycheck.io et AbuseIPDB, si vous les activez, reçoivent l'IP à vérifier, une fois par IP et par période de cache (6 heures par défaut).
+- proxycheck.io, VPNDetection et AbuseIPDB, si vous les activez, reçoivent l'IP à vérifier, une fois par IP et par période de cache (6 heures par défaut).
+- VPNDetection garde une trace de chaque requête (l'IP, la date et le compte de la clé) pendant 13 mois, comme l'indique sa [politique de confidentialité](https://vpndetection.io/privacy).
 - Les alertes Discord contiennent l'IP, le nom d'utilisateur, les catégories et le pays.
 - Le journal des détections est gardé 90 jours par défaut (réglable).
 
